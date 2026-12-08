@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <title>Finanzas</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Finanzas">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="month-nav" id="monthNav">
+      <button id="prevMonth" aria-label="Mes anterior">‹</button>
+      <h1 id="monthLabel"></h1>
+      <button id="nextMonth" aria-label="Mes siguiente">›</button>
+    </div>
+    <p id="syncStatus" class="sync-status" aria-live="polite"></p>
+    <nav class="tabs">
+      <button data-tab="pareja">Pareja</button>
+      <button data-tab="personal">Personales</button>
+      <button data-tab="ajustes">Ajustes</button>
+    </nav>
+  </header>
+
+  <main id="view"></main>
+
+  <button id="addBtn" class="fab" aria-label="Agregar gasto">+</button>
+
+  <!-- Formulario de gasto (alta y edición) -->
+  <dialog id="expenseDialog">
+    <form id="expenseForm" novalidate>
+      <h2 id="formTitle">Nuevo gasto</h2>
+
+      <div class="seg">
+        <label><input type="radio" name="scope" value="shared"><span>Pareja</span></label>
+        <label><input type="radio" name="scope" value="personal"><span>Personal</span></label>
+      </div>
+
+      <div class="row">
+        <label class="grow">Monto
+          <input name="amount" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0">
+        </label>
+        <div class="seg compact">
+          <label><input type="radio" name="currency" value="ARS"><span>$</span></label>
+          <label><input type="radio" name="currency" value="USD"><span>US$</span></label>
+        </div>
+      </div>
+
+      <label id="rateField">Cotización (pesos por dólar)
+        <input name="rate" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Ej: 1200">
+      </label>
+      <p id="arsPreview" class="hint"></p>
+
+      <label>Descripción
+        <input name="description" type="text" placeholder="Ej: Verdulería" autocomplete="off">
+      </label>
+
+      <div class="row">
+        <label class="grow">Categoría
+          <select name="category"></select>
+        </label>
+        <label>Fecha
+          <input name="date" type="date">
+        </label>
+      </div>
+
+      <fieldset>
+        <span class="field-title">Medio de pago</span>
+        <div class="seg">
+          <label><input type="radio" name="payment" value="debito"><span>Débito</span></label>
+          <label><input type="radio" name="payment" value="credito"><span>Crédito</span></label>
+        </div>
+        <p class="hint" id="paymentHint">Débito incluye efectivo y Mercado Pago.</p>
+        <div class="row" id="creditFields">
+          <label class="grow">Tarjeta
+            <select name="cardId"></select>
+          </label>
+          <label>Cuotas
+            <input name="installments" type="number" inputmode="numeric" min="1" max="60" step="1" placeholder="1">
+          </label>
+        </div>
+        <p id="cardHint" class="hint"></p>
+        <p id="installmentPreview" class="hint"></p>
+      </fieldset>
+
+      <fieldset id="sharedFields">
+        <span class="field-title">Pagó</span>
+        <div class="seg">
+          <label><input type="radio" name="paidBy" value="me"><span id="paidMeLabel"></span></label>
+          <label><input type="radio" name="paidBy" value="partner"><span id="paidPartnerLabel"></span></label>
+        </div>
+
+        <span class="field-title">División</span>
+        <input name="splitMe" type="range" min="0" max="100" step="1">
+        <p id="splitLabel" class="split-label"></p>
+        <div class="chips">
+          <button type="button" data-split="50">50/50</button>
+          <button type="button" data-split="default" id="defaultSplitBtn"></button>
+        </div>
+      </fieldset>
+
+      <p id="formError" class="error"></p>
+
+      <div class="actions">
+        <button type="button" id="deleteBtn" class="danger">Borrar</button>
+        <span class="spacer"></span>
+        <button type="button" data-close>Cancelar</button>
+        <button type="submit" class="primary">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Ingreso personal (sueldo, extras) -->
+  <dialog id="incomeDialog">
+    <form id="incomeForm" novalidate>
+      <h2 id="incomeTitle">Nuevo ingreso</h2>
+      <div class="row">
+        <label class="grow">Monto
+          <input name="amount" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0">
+        </label>
+        <div class="seg compact">
+          <label><input type="radio" name="currency" value="ARS"><span>$</span></label>
+          <label><input type="radio" name="currency" value="USD"><span>US$</span></label>
+        </div>
+      </div>
+      <label id="incomeRateField">Cotización (pesos por dólar)
+        <input name="rate" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Ej: 1200">
+      </label>
+      <p id="incomeArsPreview" class="hint"></p>
+      <label>Descripción
+        <input name="description" type="text" placeholder="Ej: Sueldo" autocomplete="off">
+      </label>
+      <label>Fecha
+        <input name="date" type="date">
+      </label>
+      <p id="incomeError" class="error"></p>
+      <div class="actions">
+        <button type="button" id="deleteIncomeBtn" class="danger">Borrar</button>
+        <span class="spacer"></span>
+        <button type="button" data-close>Cancelar</button>
+        <button type="submit" class="primary">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Registrar un pago entre la pareja para saldar deudas -->
+  <dialog id="settleDialog">
+    <form id="settleForm" novalidate>
+      <h2>Registrar pago</h2>
+      <p class="hint">Cuando uno le transfiere al otro para quedar a mano.</p>
+      <div class="seg">
+        <label><input type="radio" name="from" value="partner"><span id="fromPartnerLabel"></span></label>
+        <label><input type="radio" name="from" value="me"><span id="fromMeLabel"></span></label>
+      </div>
+      <label>Monto en pesos
+        <input name="amount" type="number" inputmode="decimal" step="0.01" min="0">
+      </label>
+      <label>Fecha
+        <input name="date" type="date">
+      </label>
+      <p id="settleError" class="error"></p>
+      <div class="actions">
+        <span class="spacer"></span>
+        <button type="button" data-close>Cancelar</button>
+        <button type="submit" class="primary">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Login (solo cuando la app está conectada a la nube) -->
+  <dialog id="loginDialog" class="login">
+    <form id="loginForm" novalidate>
+      <h2>Finanzas</h2>
+      <p class="hint">Entrá con el usuario que creaste en Supabase.</p>
+      <label>Mail
+        <input name="email" type="email" autocomplete="username" inputmode="email">
+      </label>
+      <label>Contraseña
+        <input name="password" type="password" autocomplete="current-password">
+      </label>
+      <p id="loginError" class="error"></p>
+      <button type="submit" class="primary">Entrar</button>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
